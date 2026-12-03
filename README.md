@@ -1,6 +1,6 @@
 # skinguide-mcp-server
 
-> **MCP server for SkinGuide: search skincare products by Baumann skin type, product category, budget, and ingredients. Exposes AI-friendly endpoints for dry, oily, sensitive, and all other skin types.**
+> **MCP server for SkinGuide: search skincare products by skin type (oily/dry, sensitive/resistant, pigmented, wrinkle-prone), category, ingredient, country and budget.**
 
 [![Node.js >= 18](https://img.shields.io/badge/node-%3E%3D18-brightgreen)](https://nodejs.org/)
 [![MCP Protocol](https://img.shields.io/badge/protocol-MCP%202024--11--05-blue)](https://modelcontextprotocol.io/)
@@ -72,7 +72,7 @@ The server exposes **13 tools**, listed below. These are the tools registered in
 | `get_product_types` | All available product categories |
 | `get_routine` | Step-by-step skincare routine for a Baumann skin type (AM/PM, gender) |
 | `get_brands` | All available brands in the database |
-| `get_test_questions` | All Baumann skin type quiz questions (grouped by dimension) |
+| `get_test_questions` | SkinGuide skin type quiz questions (grouped by dimension) |
 | `submit_test_answers` | Submit quiz answers and compute the user's 4-letter skin type code (only listed when `SKINGUIDE_AUTH_TOKEN` is set) |
 | `get_product_reviews` | User reviews for a product — rating, comment, reviewer skin type, date |
 | `get_product_ingredients` | Ingredient list (INCI names) for a product (by product_id) |
@@ -429,7 +429,7 @@ Response (unfiltered):
 
 ### get_test_questions
 
-Get all Baumann skin type quiz questions. Input: none.
+Get all SkinGuide skin type quiz questions. Input: none.
 
 Returns the 15 questions, each tagged with its skin dimension (`section`: `O_D`, `S_R`, `P_N`, `W_T`) and answer options with numeric scores. Source: `GET https://skinguide.beauty/api/testQuestions`.
 
@@ -719,7 +719,9 @@ Input parameters:
 
 ## Baumann Skin Type System
 
-The Baumann Skin Type Indicator (BSTI) classifies skin along four binary axes:
+> SkinGuide's 16 skin types follow the four-axis framework described by dermatologist Dr. Leslie Baumann. SkinGuide is independent and is not affiliated with, licensed by, or endorsed by Dr. Baumann or Skin Type Solutions.
+
+The framework classifies skin along four binary axes:
 
 | Axis | Options | Meaning |
 |---|---|---|
