@@ -132,15 +132,15 @@ async function demoSearchProductsUS(client) {
   });
   console.log(`  ${data.total} products found\n`);
   for (const p of data.products) {
-    console.log(`  [${p.type.padEnd(28)}]  $${String(p.price.toFixed(2)).padStart(6)}`);
+    console.log(`  [${(p.category ?? p.type ?? '').padEnd(28)}]  $${String(p.price.toFixed(2)).padStart(6)}`);
     console.log(`    ${p.brand}  —  ${p.name.slice(0, 70)}`);
   }
 }
 
 async function demoSearchProductsUAE(client) {
-  section('search_products — Moisturizer, country=UAE, limit 5');
+  section('search_products — Moisturizer, country=AE, limit 5');
   const data = await client.callTool('search_products', {
-    type: 'Moisturizer', country: 'UAE', limit: 5,
+    type: 'Moisturizer', country: 'AE', limit: 5,
   });
   console.log(`  ${data.total} products found\n`);
   for (const p of data.products) {

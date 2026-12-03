@@ -1,6 +1,6 @@
 # skinguide-mcp-server
 
-> **MCP server for SkinGuide: search skincare products by Baumann skin type, product category, budget, and ingredients. Exposes AI-friendly endpoints for dry, oily, sensitive, and all other skin types.**
+> **MCP server for SkinGuide: search skincare products by skin type (oily/dry, sensitive/resistant, pigmented, wrinkle-prone), category, ingredient, country and budget.**
 
 [![Node.js >= 18](https://img.shields.io/badge/node-%3E%3D18-brightgreen)](https://nodejs.org/)
 [![MCP Protocol](https://img.shields.io/badge/protocol-MCP%202024--11--05-blue)](https://modelcontextprotocol.io/)
@@ -72,8 +72,8 @@ The server exposes **13 tools**, listed below. These are the tools registered in
 | `get_product_types` | All available product categories |
 | `get_routine` | Step-by-step skincare routine for a Baumann skin type (AM/PM, gender) |
 | `get_brands` | All available brands in the database |
-| `get_test_questions` | All Baumann skin type quiz questions (grouped by dimension) |
-| `submit_test_answers` | Submit quiz answers and compute the user's 4-letter skin type code |
+| `get_test_questions` | SkinGuide skin type quiz questions (grouped by dimension) |
+| `submit_test_answers` | Submit quiz answers and compute the user's 4-letter skin type code (only listed when `SKINGUIDE_AUTH_TOKEN` is set) |
 | `get_product_reviews` | User reviews for a product — rating, comment, reviewer skin type, date |
 | `get_product_ingredients` | Ingredient list (INCI names) for a product (by product_id) |
 | `get_ingredient_info` | Structured facts for a cosmetic ingredient (functions, comedogenicity, irritancy), credited to Incidecoder |
@@ -191,7 +191,13 @@ curl https://skinguide.beauty/.well-known/mcp.json
 |---|---|---|
 | `LIVE_API_URL` | `https://skinguide.beauty/api` | Base URL for the live SkinGuide API |
 | `SKINGUIDE_FUNCTIONS_URL` | `https://us-central1-vanity-e971f.cloudfunctions.net` | Base URL for the Cloud Functions that serve reviews, product ingredients and ingredient info |
-| `SKINGUIDE_AUTH_TOKEN` | *(unset)* | Optional. Firebase ID token for a signed-in SkinGuide account. Needed only by `submit_test_answers`; every other tool reads public data and works without it. See [submit_test_answers](#submit_test_answers). |
+| `SKINGUIDE_AUTH_TOKEN` | *(unset)* | Optional, **local single-user use only**. Firebase ID token for a signed-in SkinGuide account. When it is set, the server also registers `submit_test_answers`; when it is unset, that tool is not offered at all. Every other tool reads public data and works without it. See [submit_test_answers](#submit_test_answers). |
+
+> **Never set `SKINGUIDE_AUTH_TOKEN` on a shared or hosted deployment.** The token identifies one SkinGuide account, and every caller of a server that holds it would submit test answers as, and save results to, that account.
+
+### Product links
+
+A product's `link` field, when present, is a retailer page (usually Amazon) and may be an affiliate link: SkinGuide may earn a commission on purchases made through it. Results that carry product links include a one-line `_link_disclosure` that clients can show alongside them. The server instructs clients to include each product's link whenever they present that product, alongside the `_link_disclosure`.
 
 ---
 
@@ -423,7 +429,7 @@ Response (unfiltered):
 
 ### get_test_questions
 
-Get all Baumann skin type quiz questions. Input: none.
+Get all SkinGuide skin type quiz questions. Input: none.
 
 Returns the 15 questions, each tagged with its skin dimension (`section`: `O_D`, `S_R`, `P_N`, `W_T`) and answer options with numeric scores. Source: `GET https://skinguide.beauty/api/testQuestions`.
 
@@ -452,9 +458,9 @@ Response excerpt:
 
 ### submit_test_answers
 
-Submit answers for the Baumann skin type test and receive the computed 4-letter skin type code.
+Submit answers for the skin type test and receive the computed 4-letter skin type code.
 
-> **Requires a signed-in SkinGuide account.** The live endpoint (`POST https://skinguide.beauty/api/submitTestAnswers`) returns 401 without a Firebase ID token and saves the result to that user's profile. The server reads the token from the `SKINGUIDE_AUTH_TOKEN` environment variable. Without it the tool returns an error that sends the user to [skinguide.beauty](https://skinguide.beauty) to take the test. The score-to-type thresholds are stored server-side, so the tool does not compute the type locally.
+> **Requires a signed-in SkinGuide account, and is only registered when `SKINGUIDE_AUTH_TOKEN` is set.** The live endpoint (`POST https://skinguide.beauty/api/submitTestAnswers`) returns 401 without a Firebase ID token and saves the result to that user's profile. The server reads the token from the `SKINGUIDE_AUTH_TOKEN` environment variable; without it the tool is not listed, and users should take the test at [skinguide.beauty](https://skinguide.beauty). The score-to-type thresholds are stored server-side, so the tool does not compute the type locally. This is for local, single-user stdio use: never set the token on a shared or hosted deployment.
 
 Input parameters:
 
@@ -713,7 +719,9 @@ Input parameters:
 
 ## Baumann Skin Type System
 
-The Baumann Skin Type Indicator (BSTI) classifies skin along four binary axes:
+> SkinGuide's 16 skin types follow the four-axis framework described by dermatologist Dr. Leslie Baumann. SkinGuide is independent and is not affiliated with, licensed by, or endorsed by Dr. Baumann or Skin Type Solutions.
+
+The framework classifies skin along four binary axes:
 
 | Axis | Options | Meaning |
 |---|---|---|
