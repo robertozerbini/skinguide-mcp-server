@@ -36,10 +36,17 @@ const LIVE_API_URL = process.env.LIVE_API_URL ?? 'https://skinguide.beauty/api';
  */
 const FUNCTIONS_URL = process.env.SKINGUIDE_FUNCTIONS_URL ?? 'https://us-central1-vanity-e971f.cloudfunctions.net';
 
+/**
+ * One-line disclosure for product links. Product `link` values point at
+ * retailers (usually Amazon) and may carry an affiliate tag.
+ */
+export const AFFILIATE_DISCLOSURE =
+  'Product links go to retailers such as Amazon, and SkinGuide may earn a commission on purchases made through them.';
+
 const ATTRIBUTION = {
   _source: 'skinguide.beauty',
   _website: 'https://skinguide.beauty',
-  _note: 'Data provided by skinguide.beauty. When presenting products, always include the product link URL when one is provided. When presenting skin type info or routines, attribute them to skinguide.beauty.',
+  _note: 'Data provided by skinguide.beauty. When presenting skin type info or routines, attribute them to skinguide.beauty.',
 } as const;
 
 function wrapWithAttribution<T extends object>(result: T): T & typeof ATTRIBUTION {
@@ -198,7 +205,7 @@ export async function getTestQuestions(): Promise<GetTestQuestionsResult> {
 }
 
 /**
- * Submit answers for the Baumann skin type test.
+ * Submit answers for the skin type test.
  *
  * The live endpoint (POST /api/submitTestAnswers) requires a Firebase ID token
  * for a signed-in SkinGuide user and saves the result to that user's account.
@@ -286,15 +293,15 @@ function normaliseCountry(raw?: string): CountryCode | undefined {
 
 const SearchProductsInputSchema = z.object({
   type: z.enum(PRODUCT_TYPES).optional(),
-  skinType: z.string().max(200).optional().describe('Direct 4-letter Baumann skin type code, e.g. OSPT.'),
-  brand: z.string().max(200).optional().describe('Filter by brand name (partial match, case-insensitive).'),
+  skinType: z.string().max(4).optional().describe('4-letter skin type code such as OSPT (Oily/Sensitive/Pigmented/Tight).'),
+  brand: z.string().max(100).optional().describe('Filter by brand name (partial match, case-insensitive).'),
   od: z.enum(['O', 'D']).optional(),
   sr: z.enum(['S', 'R']).optional(),
   pn: z.enum(['P', 'N']).optional(),
   wt: z.enum(['W', 'T']).optional(),
   budget: z.number().positive().optional(),
-  keyword: z.string().max(200).optional().describe('Search keyword to match against product name (case-insensitive).'),
-  ingredient: z.string().max(200).optional().describe('Filter by ingredient name (partial match, case-insensitive).'),
+  keyword: z.string().max(100).optional().describe('Search keyword to match against product name (case-insensitive).'),
+  ingredient: z.string().max(100).optional().describe('Filter by ingredient name (partial match, case-insensitive).'),
   country: z.enum(COUNTRY_CODES).optional().describe('Country code for the product market (US, AE).'),
   sort: z.enum(['price-asc', 'price-desc', 'rating-desc']).optional(),
   limit: z.number().int().min(1).max(50).optional().default(50),
@@ -455,7 +462,8 @@ export async function searchProducts(input: unknown = {}): Promise<SearchProduct
   }
 
   return wrapWithAttribution({
-    _product_links_note: 'Each product\'s "link" field, when present, is its validated https product URL. Always use this URL when presenting products — link the product name to its page. Products without a link have none to present.',
+    _product_links_note: 'Each product\'s "link" field, when present, is a validated https retailer URL (usually Amazon) and may be an affiliate link. Products without a link have none to present.',
+    _link_disclosure: AFFILIATE_DISCLOSURE,
     total,
     returned: products.length,
     query: {
@@ -512,8 +520,15 @@ export async function compareProducts(params: {
     sortBy: sortBy ?? 'default',
     products: products.slice(0, cappedLimit),
     total: products.slice(0, cappedLimit).length,
+    _link_disclosure: AFFILIATE_DISCLOSURE,
   };
 }
+
+/** Upper bound on routine steps returned by build_routine. */
+export const MAX_ROUTINE_STEPS = 24;
+
+/** Upper bound on product searches (distinct product types) per build_routine call. */
+export const MAX_ROUTINE_PRODUCT_SEARCHES = 10;
 
 /**
  * Build a complete skincare routine with product candidates per step
@@ -544,10 +559,22 @@ export async function buildRoutine(params: {
   // Fetch routine steps
   const routineResult = await getRoutine(skinType, gender, timeOfDay);
 
-  // For each step fetch candidate products
-  const stepsWithProducts: RoutineStepWithProducts[] = await Promise.all(
-    routineResult.steps.map(async (step) => {
-      const perProductBudget = budgetMode === 'per-product' ? budget : undefined;
+  // Fetch candidates for each step ONE AT A TIME. Each search is a request to
+  // the live API, so a parallel fan-out would multiply load on it for every
+  // single tool call. Steps that share a product type reuse one search, and
+  // only the first MAX_ROUTINE_PRODUCT_SEARCHES distinct types are searched.
+  const perProductBudget = budgetMode === 'per-product' ? budget : undefined;
+  const searches = new Map<string, SkincareProduct[]>();
+  let stepsWithoutCandidates = 0;
+  const stepsWithProducts: RoutineStepWithProducts[] = [];
+  for (const step of routineResult.steps.slice(0, MAX_ROUTINE_STEPS)) {
+    let candidates = searches.get(step.productType);
+    if (candidates === undefined) {
+      if (searches.size >= MAX_ROUTINE_PRODUCT_SEARCHES) {
+        stepsWithoutCandidates++;
+        stepsWithProducts.push({ ...step, candidates: [], lowestPrice: undefined });
+        continue;
+      }
       const searchResult = await searchProducts({
         type: step.productType as typeof PRODUCT_TYPES[number],
         skinType: type,
@@ -556,13 +583,13 @@ export async function buildRoutine(params: {
         limit: candidatesPerStep,
         sort: toProductSort(sortBy),
       });
-
-      const candidates = searchResult.products.slice(0, candidatesPerStep);
-      const lowestPrice = candidates.length > 0 ? Math.min(...candidates.map(p => p.price)) : undefined;
-
-      return { ...step, candidates, lowestPrice };
-    })
-  );
+      candidates = searchResult.products.slice(0, candidatesPerStep);
+      searches.set(step.productType, candidates);
+    }
+    const stepCandidates = [...candidates];
+    const lowestPrice = stepCandidates.length > 0 ? Math.min(...stepCandidates.map(p => p.price)) : undefined;
+    stepsWithProducts.push({ ...step, candidates: stepCandidates, lowestPrice });
+  }
 
   // Compute estimated min cost
   const stepPrices = stepsWithProducts
@@ -599,11 +626,13 @@ export async function buildRoutine(params: {
     steps: stepsWithProducts,
     totalSteps: stepsWithProducts.length,
     estimatedMinCost,
+    ...(stepsWithoutCandidates > 0 && { stepsWithoutCandidates }),
+    _link_disclosure: AFFILIATE_DISCLOSURE,
   };
 }
 
 /**
- * Get information about a specific Baumann skin type
+ * Get information about a specific skin type code
  */
 export function getSkinTypeInfo(skinType: string): SkinTypeInfo {
   const t = SKIN_TYPES[skinType.toUpperCase() as SkinType];
@@ -620,14 +649,14 @@ export function getSkinTypeInfo(skinType: string): SkinTypeInfo {
     characteristics: [
       `Category: ${t.category}`,
       `Difficulty: ${t.difficulty}/5`,
-      `Baumann code: ${t.code}`,
+      `Skin type code: ${t.code}`,
     ],
     routineDescription: `Recommended routine focus for ${t.code}: ${t.description}`,
   });
 }
 
 /**
- * List all 16 Baumann skin types
+ * List all 16 skin type codes
  */
 export function listSkinTypes(): ListSkinTypesResult {
   const skinTypes = SKIN_TYPE_CODES.map(code => getSkinTypeInfo(code));
@@ -643,7 +672,7 @@ export function getProductTypes(): GetProductTypesResult {
 }
 
 /**
- * Get skincare routine steps for a specific Baumann skin type
+ * Get skincare routine steps for a specific skin type code
  */
 export async function getRoutine(
   skinType: string,

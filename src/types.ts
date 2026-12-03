@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * Baumann Skin Type System
+ * Skin type codes (O/D, S/R, P/N, W/T)
  * Classifies skin along four binary axes
  */
 export const SkinTypeEnum = z.enum([
@@ -157,6 +157,8 @@ export interface CompareProductsResult {
   sortBy: string;
   products: SkincareProduct[];
   total: number;
+  /** One-line affiliate disclosure for the product links. */
+  _link_disclosure: string;
 }
 
 export interface RoutineStepWithProducts {
@@ -177,6 +179,10 @@ export interface BuildRoutineResult {
   steps: RoutineStepWithProducts[];
   totalSteps: number;
   estimatedMinCost?: number;
+  /** Steps beyond the per-call cap, returned without candidates. */
+  stepsWithoutCandidates?: number;
+  /** One-line affiliate disclosure for the product links. */
+  _link_disclosure: string;
 }
 
 /** Shape returned by the productReviews Cloud Function. */
