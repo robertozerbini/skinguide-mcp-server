@@ -462,7 +462,7 @@ export async function searchProducts(input: unknown = {}): Promise<SearchProduct
   }
 
   return wrapWithAttribution({
-    _product_links_note: 'Each product\'s "link" field, when present, is a validated https retailer URL (usually Amazon) and may be an affiliate link. Always include it when presenting that product — link the product name to it. Products without a link have none to present.',
+    _product_links_note: 'Each product\'s "link" field, when present, is a validated https retailer URL (usually Amazon) and may be an affiliate link. Products without a link have none.',
     _link_disclosure: AFFILIATE_DISCLOSURE,
     total,
     returned: products.length,

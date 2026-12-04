@@ -220,7 +220,7 @@ curl https://skinguide.beauty/.well-known/mcp.json
 
 ### Product links
 
-A product's `link` field, when present, is a retailer page (usually Amazon) and may be an affiliate link: SkinGuide may earn a commission on purchases made through it. Results that carry product links include a one-line `_link_disclosure` that clients can show alongside them. The server instructs clients to include each product's link whenever they present that product, alongside the `_link_disclosure`.
+A product's `link` field, when present, is a retailer page (usually Amazon) and may be an affiliate link: SkinGuide may earn a commission on purchases made through it. Results that carry product links include a one-line `_link_disclosure` that clients can show alongside them. Clients that share a product's link should show the `_link_disclosure` once alongside it.
 
 ---
 
