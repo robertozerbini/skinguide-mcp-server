@@ -12,12 +12,35 @@
 | Website | [skinguide.beauty](https://skinguide.beauty/) |
 | GitHub | [robertozerbini/skinguide-mcp-server](https://github.com/robertozerbini/skinguide-mcp-server) |
 | Protocol | [Model Context Protocol 2024-11-05](https://modelcontextprotocol.io/) |
-| Transports | stdio (`npx` from GitHub, or local `node`) |
+| Transports | stdio (`npx` from GitHub, or local `node`); hosted streamable HTTP at `https://skinguide.beauty/mcp` |
+
+---
+
+## Hosted endpoint (no install)
+
+A hosted, read-only MCP endpoint is available, so you can connect without installing anything:
+
+```
+https://skinguide.beauty/mcp
+```
+
+- **Transport:** streamable HTTP, stateless.
+- **Authentication:** none.
+- **Tools (5, read-only):** `search_products`, `get_skin_type_info`, `list_skin_types`, `get_routine`, `get_ingredient_info`.
+
+**Claude:** open Settings, then Connectors, and choose to add a custom connector. Paste the URL above and save. No credentials are needed.
+
+**ChatGPT:** turn on developer mode in the settings, create a new connector, paste the URL above and choose no authentication.
+
+Menu names in both apps change from time to time. If you can't find these options, look for "connectors" or "custom MCP server" in the app's settings.
+
+The hosted endpoint covers the most common lookups. For the full tool set (reviews, ingredient lists, product comparison, routine building, the skin type questionnaire and more), run the local stdio server described in [Quick Start](#quick-start).
 
 ---
 
 ## Table of Contents
 
+- [Hosted endpoint (no install)](#hosted-endpoint-no-install)
 - [Overview](#overview)
 - [Tools](#tools)
 - [Repository Structure](#repository-structure)

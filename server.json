@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.robertozerbini/skinguide-mcp-server",
+  "title": "SkinGuide",
+  "description": "Find skincare products by skin type (oily/dry, sensitive, pigmented, wrinkle-prone) and ingredient.",
+  "repository": {
+    "url": "https://github.com/robertozerbini/skinguide-mcp-server",
+    "source": "github"
+  },
+  "websiteUrl": "https://skinguide.beauty/",
+  "version": "1.3.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://skinguide.beauty/mcp"
+    }
+  ]
+}
