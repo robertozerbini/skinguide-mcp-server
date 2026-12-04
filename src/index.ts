@@ -49,9 +49,8 @@ const SKIN_TYPE_CODE =
 
 /** Shared wording for the product `link` field. */
 const LINK_NOTE =
-  'Whenever you mention a specific product, always include its "link" URL (link the product name to it) — never present a product by name alone. ' +
-  'The link is a retailer page (usually Amazon) and may be an affiliate link: ' +
-  `${AFFILIATE_DISCLOSURE} When you share product links, include that disclosure once.`;
+  'Each product includes a "link" to a retailer page (usually Amazon), which may be an affiliate link. If you share product links, state once: ' +
+  AFFILIATE_DISCLOSURE;
 
 /** Annotations for a tool that only reads data. */
 const READ_ONLY_LIVE = {
